@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Redeem Codes{% endblock %}
+{% block page_title %}🎁 Redeem Codes{% endblock %}
+
+{% block content %}
+
+<div class="mb-4" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+  <div>
+    <p class="text-muted" style="margin-top:4px;">Create promotional codes that credit BDT directly to user wallets.</p>
+  </div>
+  <button class="btn btn-primary" onclick="document.getElementById('newCodeModal').classList.remove('hidden')">
+    ➕ Create New Code
+  </button>
+</div>
+
+<div class="glass-card">
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Amount</th>
+          <th>Max Uses</th>
+          <th>Used</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in codes %}
+        <tr>
+          <td><code style="font-size:13px; color: var(--accent-light);">{{ c.code }}</code></td>
+          <td class="text-green" style="font-weight:700;">৳{{ c.amount_bdt }}</td>
+          <td>{{ c.max_uses }}</td>
+          <td>{{ c.used_count }}</td>
+          <td>
+            {% if c.used_count >= c.max_uses %}
+              <span class="badge badge-cancelled">Expired</span>
+            {% else %}
+              <span class="badge badge-confirmed">Active</span>
+            {% endif %}
+          </td>
+          <td class="text-muted text-sm">{{ c.created_at[:10] if c.created_at else '—' }}</td>
+          <td>
+            <form action="/admin/redeem/delete" method="POST" onsubmit="return confirm('Delete code {{ c.code }}?');" style="display:inline;">
+              <input type="hidden" name="code" value="{{ c.code }}">
+              <button type="submit" class="btn btn-xs btn-red">🗑 Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted" style="padding:40px;">No redeem codes created yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Code Modal -->
+<div id="newCodeModal" class="modal hidden">
+  <div class="modal-backdrop" onclick="document.getElementById('newCodeModal').classList.add('hidden')"></div>
+  <div class="modal-box glass-card">
+    <div class="modal-header">
+      <h3>🎁 Create Redeem Code</h3>
+      <button class="modal-close" onclick="document.getElementById('newCodeModal').classList.add('hidden')">×</button>
+    </div>
+    <div class="modal-body">
+      <form action="/admin/redeem/create" method="POST">
+        <div class="form-group">
+          <label class="form-label">Code String</label>
+          <input type="text" name="code" class="form-input" placeholder="e.g. FREE50, WELCOME19" required style="text-transform:uppercase;">
+          <p class="text-muted text-sm" style="margin-top:4px;">Leave in UPPERCASE. Users must enter it exactly.</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Wallet Credit Amount (BDT ৳)</label>
+          <input type="number" name="amount" class="form-input" placeholder="e.g. 50" min="1" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Maximum Total Uses</label>
+          <input type="number" name="max_uses" class="form-input" placeholder="1 = single use. 100 = up to 100 users." value="1" min="1" required>
+          <p class="text-muted text-sm" style="margin-top:4px;">Code expires automatically once this limit is reached.</p>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:8px;">
+          <button type="button" class="btn btn-ghost" onclick="document.getElementById('newCodeModal').classList.add('hidden')">Cancel</button>
+          <button type="submit" class="btn btn-primary">✅ Create Code</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

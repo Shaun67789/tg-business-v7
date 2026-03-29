@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}⚙️ Settings{% endblock %}
+
+{% block content %}
+{% set tabs = [
+  ('general','🌐 General'),
+  ('payment','💳 Payment'),
+  ('prices_stars','🌟 Stars Prices'),
+  ('prices_premium','💎 Premium Prices'),
+  ('prices_services','📊 Service Prices'),
+  ('referral','🔗 Referral Reward Settings'),
+] %}
+
+<div class="tabs-nav mb-4">
+  {% for key, label in tabs %}
+  <button class="tab-btn {% if loop.first %}active{% endif %}" data-tab="{{ key }}">{{ label }}</button>
+  {% endfor %}
+</div>
+
+<form id="settingsForm">
+{% for key, label in tabs %}
+<div class="tab-pane {% if loop.first %}active{% endif %}" id="tab-{{ key }}">
+  <div class="glass-card">
+    <h3 class="card-title">{{ label }}</h3>
+    {% for field_key, field_label, field_type, field_group in fields %}
+    {% if field_group == key %}
+    <div class="form-group">
+      <label class="form-label">{{ field_label }}</label>
+      {% if field_type == 'textarea' %}
+      <textarea name="{{ field_key }}" class="form-input" rows="3">{{ settings.get(field_key, '') }}</textarea>
+      {% elif field_type == 'number' %}
+      <input type="number" step="0.01" name="{{ field_key }}" class="form-input" value="{{ settings.get(field_key, '') }}"/>
+      {% else %}
+      <input type="text" name="{{ field_key }}" class="form-input" value="{{ settings.get(field_key, '') }}"/>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+    <button type="button" class="btn btn-primary" onclick="saveTabSettings('{{ key }}')">💾 Save {{ label }}</button>
+  </div>
+</div>
+{% endfor %}
+</form>
+
+{% block scripts %}
+<script>
+// Tab navigation
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+async function saveTabSettings(tabKey) {
+  const pane = document.getElementById('tab-' + tabKey);
+  const inputs = pane.querySelectorAll('input, textarea, select');
+  const data = {};
+  inputs.forEach(el => { if (el.name) data[el.name] = el.value; });
+
+  const res = await fetch('/admin/settings/update', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data),
+  });
+  if (res.ok) {
+    const json = await res.json();
+    showToast(`✅ Saved ${json.updated} settings!`, 'success');
+  } else {
+    showToast('❌ Failed to save settings', 'error');
+  }
+}
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Reward Claims{% endblock %}
+{% block page_title %}🎮 Free Fire Reward Claims{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+  <p class="text-muted">Review user-submitted Free Fire UID reward claim requests. Send the reward manually then mark as confirmed.</p>
+</div>
+
+<div class="glass-card">
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Level</th>
+          <th>Reward</th>
+          <th>Free Fire UID</th>
+          <th>Submitted</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in claims %}
+        <tr>
+          <td>
+            {% if c.users %}
+              <div style="font-weight:600;">{{ c.users.first_name }}</div>
+              <div class="text-muted text-sm">
+                {% if c.users.username %}@{{ c.users.username }}{% else %}ID: {{ c.user_id }}{% endif %}
+              </div>
+            {% else %}
+              <span class="text-muted text-sm">ID: {{ c.user_id }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge" style="background:rgba(99,102,241,0.2);color:var(--accent-light);border:1px solid rgba(99,102,241,0.3);">
+              Level {{ c.level }}
+            </span>
+          </td>
+          <td style="color:var(--yellow); font-weight:600;">{{ c.reward_name }}</td>
+          <td>
+            <code>{{ c.ff_uid }}</code>
+          </td>
+          <td class="text-muted text-sm">{{ c.created_at[:10] if c.created_at else '—' }}</td>
+          <td>
+            {% if c.status == 'pending' %}
+              <span class="badge badge-pending">⏳ Pending</span>
+            {% elif c.status == 'confirmed' %}
+              <span class="badge badge-confirmed">✅ Sent</span>
+            {% else %}
+              <span class="badge badge-cancelled">❌ Rejected</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.status == 'pending' %}
+            <div class="action-btns">
+              <form action="/admin/claims/update" method="POST" onsubmit="return confirm('Confirm reward sent to Free Fire UID: {{ c.ff_uid }}?');" style="display:inline;">
+                <input type="hidden" name="claim_id" value="{{ c.id }}">
+                <input type="hidden" name="status" value="confirmed">
+                <button type="submit" class="btn btn-xs btn-green">✅ Sent</button>
+              </form>
+              <form action="/admin/claims/update" method="POST" onsubmit="return confirm('Reject this claim?');" style="display:inline;">
+                <input type="hidden" name="claim_id" value="{{ c.id }}">
+                <input type="hidden" name="status" value="rejected">
+                <button type="submit" class="btn btn-xs btn-red">❌ Reject</button>
+              </form>
+            </div>
+            {% else %}
+              <span class="text-muted text-sm">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted" style="padding:40px;">No reward claims submitted yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if claims|length == 50 %}
+  <div class="pagination">
+    <a href="/admin/claims?page={{ page + 1 }}" class="btn btn-sm btn-ghost">Older Claims →</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
